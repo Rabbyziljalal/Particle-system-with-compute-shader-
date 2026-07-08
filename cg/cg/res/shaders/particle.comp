@@ -1,0 +1,74 @@
+#version 430 core
+
+layout(local_size_x = 256, local_size_y = 1, local_size_z = 1) in;
+
+struct Particle {
+    vec4 position;
+    vec4 velocity;
+    vec4 color;
+    float lifetime;
+    float padding1;
+    float padding2;
+    float padding3;
+};
+
+layout(std430, binding = 0) buffer ParticleBuffer {
+    Particle particles[];
+};
+
+uniform float deltaTime;
+
+void main() {
+    uint index = gl_GlobalInvocationID.x;
+    
+    if (index >= particles.length()) {
+        return;
+    }
+    
+    Particle p = particles[index];
+    
+    // Update lifetime
+    p.lifetime -= deltaTime;
+    
+    // Reset particle if dead
+    if (p.lifetime <= 0.0) {
+        // Respawn particle
+        float angle = float(index) * 0.1;
+        float radius = mod(float(index) * 0.01, 1.0);
+        p.position = vec4(
+            cos(angle) * radius * 0.1,
+            sin(angle) * radius * 0.1,
+            0.0,
+            1.0
+        );
+        
+        // Random velocity
+        p.velocity = vec4(
+            cos(angle) * 0.5,
+            sin(angle) * 0.5 + 1.0,
+            sin(angle * 2.0) * 0.2,
+            0.0
+        );
+        
+        // Color based on position
+        p.color = vec4(
+            abs(sin(angle)),
+            abs(cos(angle)),
+            abs(sin(angle * 0.5)),
+            1.0
+        );
+        
+        p.lifetime = 3.0 + mod(float(index) * 0.05, 2.0);
+    }
+    
+    // Update position
+    p.position.xyz += p.velocity.xyz * deltaTime;
+    
+    // Apply gravity
+    p.velocity.y -= 0.5 * deltaTime;
+    
+    // Fade out based on lifetime
+    p.color.a = p.lifetime / 5.0;
+    
+    particles[index] = p;
+}

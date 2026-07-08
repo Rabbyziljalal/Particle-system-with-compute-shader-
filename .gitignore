@@ -1,0 +1,8 @@
+﻿.vs/
+ipch/
+*.ipch
+*.VC.db
+Debug/
+Release/
+x64/
+x86/
